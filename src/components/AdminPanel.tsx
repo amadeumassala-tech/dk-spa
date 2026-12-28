@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import '../admin.css';
 
 type BusinessHour = { weekday: number; opens_at: string | null; closes_at: string | null; is_closed: boolean; };
+type SpaService = { id: string; name: string; description: string | null; duration_minutes: number; price_amount: number | null; currency: string; is_active: boolean; display_order: number; };
 const weekdays = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 
 type Booking = {
@@ -25,6 +26,9 @@ export default function AdminPanel() {
   const [user, setUser] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [hours, setHours] = useState<BusinessHour[]>([]);
+  const [services, setServices] = useState<SpaService[]>([]);
+  const [serviceDraft, setServiceDraft] = useState({ name: '', description: '', duration_minutes: '60', price_amount: '' });
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [calendarView, setCalendarView] = useState<'day' | 'week' | 'month'>('week');
@@ -34,6 +38,50 @@ export default function AdminPanel() {
     if (!open) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
   }, [open]);
+
+  const loadServices = async () => {
+    const { data, error } = await supabase.from('spa_services').select('id,name,description,duration_minutes,price_amount,currency,is_active,display_order').order('display_order').order('name');
+    if (error) setMessage('Não foi possível carregar o catálogo de serviços.');
+    else setServices((data ?? []) as SpaService[]);
+  };
+
+  const saveService = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = serviceDraft.name.trim();
+    const duration = Number(serviceDraft.duration_minutes);
+    const price = serviceDraft.price_amount.trim() === '' ? null : Number(serviceDraft.price_amount);
+    if (name.length < 2 || !Number.isInteger(duration) || duration < 15 || duration > 480 || (price !== null && (!Number.isFinite(price) || price < 0))) {
+      setMessage('Verifique o nome, a duração (15–480 minutos) e o preço do serviço.');
+      return;
+    }
+    setBusy(true);
+    setMessage('');
+    const payload = { name, description: serviceDraft.description.trim() || null, duration_minutes: duration, price_amount: price, currency: 'AOA', updated_at: new Date().toISOString() };
+    const result = editingServiceId
+      ? await supabase.from('spa_services').update(payload).eq('id', editingServiceId)
+      : await supabase.from('spa_services').insert({ ...payload, is_active: true, display_order: services.length + 1 });
+    if (result.error) setMessage('Não foi possível guardar o serviço. Confirme o acesso de administrador.');
+    else {
+      setMessage(editingServiceId ? 'Serviço actualizado.' : 'Serviço adicionado ao catálogo.');
+      setServiceDraft({ name: '', description: '', duration_minutes: '60', price_amount: '' });
+      setEditingServiceId(null);
+      await loadServices();
+    }
+    setBusy(false);
+  };
+
+  const editService = (service: SpaService) => {
+    setEditingServiceId(service.id);
+    setServiceDraft({ name: service.name, description: service.description ?? '', duration_minutes: String(service.duration_minutes), price_amount: service.price_amount === null ? '' : String(service.price_amount) });
+  };
+
+  const toggleService = async (service: SpaService) => {
+    setBusy(true);
+    const { error } = await supabase.from('spa_services').update({ is_active: !service.is_active, updated_at: new Date().toISOString() }).eq('id', service.id);
+    if (error) setMessage('Não foi possível alterar o estado do serviço.');
+    else { setMessage(service.is_active ? 'Serviço desactivado. Continua no histórico das marcações.' : 'Serviço activado e disponível para novas marcações.'); await loadServices(); }
+    setBusy(false);
+  };
 
   const loadHours = async () => {
     const { data, error } = await supabase.from('spa_business_hours').select('weekday,opens_at,closes_at,is_closed').order('weekday');
@@ -59,7 +107,7 @@ export default function AdminPanel() {
     setBusy(false);
   };
 
-  useEffect(() => { if (user) { void loadBookings(); void loadHours(); } }, [user]);
+  useEffect(() => { if (user) { void loadBookings(); void loadHours(); void loadServices(); } }, [user]);
 
   const calendarBookings = bookings.filter(item => {
     const bookingDate = new Date(item.starts_at);
@@ -151,6 +199,21 @@ export default function AdminPanel() {
           </section>
           <h3 className="admin-subtitle">Clientes</h3>
           {customers.length === 0 ? <p className="muted">A lista de clientes aparecerá aqui quando forem recebidos pedidos de marcação.</p> : <div className="admin-customers">{customers.map(customer => <article className="admin-customer" key={customer.phone}><div><b>{customer.name}</b><small>{customer.phone}</small></div><span>{customer.visits} {customer.visits === 1 ? 'pedido' : 'pedidos'}</span><small>Último pedido: {new Date(customer.latest).toLocaleDateString('pt-AO')}</small></article>)}</div>}
+          <h3 className="admin-subtitle">Catálogo de serviços</h3>
+          <p className="muted">Adicione e actualize os tratamentos, preços e duração. Desactivar um serviço impede novas marcações sem apagar o histórico existente.</p>
+          <form className="admin-service-form" onSubmit={saveService}>
+            <label>Nome do serviço<input value={serviceDraft.name} onChange={e => setServiceDraft(current => ({ ...current, name: e.target.value }))} minLength={2} maxLength={120} required placeholder="Ex.: Massagem relaxante"/></label>
+            <label>Descrição<textarea value={serviceDraft.description} onChange={e => setServiceDraft(current => ({ ...current, description: e.target.value }))} maxLength={1000} rows={2} placeholder="Descreva brevemente a experiência"/></label>
+            <div className="admin-service-fields">
+              <label>Duração (minutos)<input type="number" min="15" max="480" step="5" value={serviceDraft.duration_minutes} onChange={e => setServiceDraft(current => ({ ...current, duration_minutes: e.target.value }))} required/></label>
+              <label>Preço (Kz)<input type="number" min="0" step="1" value={serviceDraft.price_amount} onChange={e => setServiceDraft(current => ({ ...current, price_amount: e.target.value }))} placeholder="Opcional"/></label>
+            </div>
+            <div className="admin-service-actions"><button className="btn-primary" type="submit" disabled={busy}>{busy ? 'A guardar…' : editingServiceId ? 'Guardar alterações' : 'Adicionar serviço'}</button>{editingServiceId && <button type="button" className="admin-mode" onClick={() => { setEditingServiceId(null); setServiceDraft({ name: '', description: '', duration_minutes: '60', price_amount: '' }); }}>Cancelar edição</button>}</div>
+          </form>
+          <div className="admin-services-list">{services.map(service => <article className="admin-service-row" key={service.id}>
+            <div className="admin-service-info"><div><b>{service.name}</b><span className={service.is_active ? 'service-state active' : 'service-state'}>{service.is_active ? 'Activo' : 'Inactivo'}</span></div><small>{service.duration_minutes} min · {service.price_amount === null ? 'Preço por definir' : new Intl.NumberFormat('pt-AO').format(service.price_amount) + ' Kz'}</small>{service.description && <p>{service.description}</p>}</div>
+            <div className="admin-service-row-actions"><button type="button" onClick={() => editService(service)} disabled={busy}>Editar</button><button type="button" onClick={() => void toggleService(service)} disabled={busy}>{service.is_active ? 'Desactivar' : 'Activar'}</button></div>
+          </article>)}</div>
           <h3 className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 className="admin-subtitle">Calendário de marcações</h3><div className="calendar-toolbar"><div className="calendar-views"><button type="button" className={calendarView === 'day' ? 'is-active' : ''} onClick={() => setCalendarView('day')}>Dia</button><button type="button" className={calendarView === 'week' ? 'is-active' : ''} onClick={() => setCalendarView('week')}>Semana</button><button type="button" className={calendarView === 'month' ? 'is-active' : ''} onClick={() => setCalendarView('month')}>Mês</button></div><label>Data de referência<input type="date" value={calendarDate} onChange={e => setCalendarDate(e.target.value)}/></label></div>{!busy && calendarBookings.length === 0 && <p className="muted">Não existem marcações neste período.</p>}<div className="admin-bookings">{calendarBookings.map(item => <article className="admin-booking" key={item.id}>
             <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
             <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
