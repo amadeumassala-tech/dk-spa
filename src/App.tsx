@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowUpRight, Menu, X, Instagram, MapPin, Clock3, Phone, Sparkles, Flower2, Heart, Check } from 'lucide-react';
+import { supabase } from './lib/supabase';
 
 const services = [
   { n:'01', title:'Massagens & relaxamento', desc:'Momentos de pausa para aliviar a tensão e recuperar o equilíbrio.', time:'60–90 min', tag:'BEM-ESTAR', icon:Flower2 },
@@ -17,6 +18,8 @@ function App() {
   const [menu,setMenu] = useState(false);
   const [open,setOpen] = useState(false);
   const [sent,setSent] = useState(false);
+  const [submitting,setSubmitting] = useState(false);
+  const [submitError,setSubmitError] = useState('');
   const [form,setForm] = useState({service:'',date:'',time:'',name:'',phone:'',notes:''});
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -50,7 +53,37 @@ function App() {
     };
   }, [open]);
 
-  const submit = (e:FormEvent<HTMLFormElement>) => { e.preventDefault(); setSent(true); };
+  const submit = async (e:FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const start = new Date(form.date + 'T' + form.time + ':00');
+      if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) throw new Error('Escolha uma data e hora futuras.');
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      const serviceResult = await supabase.from('spa_services').select('id').eq('name', form.service).eq('is_active', true).limit(1).maybeSingle();
+      if (serviceResult.error) throw serviceResult.error;
+      if (!serviceResult.data?.id) throw new Error('SERVICE_NOT_CONFIGURED');
+      const { error } = await supabase.from('spa_bookings').insert({
+        service_id: serviceResult.data.id,
+        customer_name: form.name.trim(),
+        customer_phone: form.phone.trim(),
+        notes: form.notes.trim() || null,
+        starts_at: start.toISOString(),
+        ends_at: end.toISOString(),
+        status: 'pending'
+      });
+      if (error) throw error;
+      setSent(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setSubmitError(message === 'SERVICE_NOT_CONFIGURED'
+        ? 'Este serviço ainda não está configurado pela equipa. Contacte o DK Spa para concluir a marcação.'
+        : 'Não foi possível enviar o pedido. O horário pode estar indisponível ou a configuração ainda pode estar incompleta. Tente novamente ou contacte o DK Spa.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return <>
     <a className="skip-link" href="#conteudo">Saltar para o conteúdo</a>
@@ -74,7 +107,7 @@ function App() {
       <section className="contact section" id="contactos"><div><div className="section-kicker">04 — FALE CONNOSCO</div><h2>Estamos à sua<br/><em>espera.</em></h2><p className="muted">Tem dúvidas ou pretende marcar uma visita? Entre em contacto com a nossa equipa.</p><button className="btn-primary" onClick={()=>setOpen(true)}>Solicitar marcação <ArrowUpRight size={17}/></button></div><div className="contact-details"><div><MapPin/><span><b>Visite-nos</b><small>Morada a confirmar · Luanda, Angola</small></span></div><div><Phone/><span><b>Telefone / WhatsApp</b><small>Contacto a confirmar</small></span></div><div><Clock3/><span><b>Horário de atendimento</b><small>A confirmar pela equipa DK Spa</small></span></div><div><Instagram/><span><b>Redes sociais</b><small>Perfil oficial a confirmar</small></span></div></div></section>
     </main>
     <footer><a className="brand footer-brand" href="#inicio"><span className="brand-mark" aria-hidden="true">DK</span><span><b>DK SPA</b><small>BEAUTY · WELLNESS · CARE</small></span></a><span>Um tempo só seu.</span><span>© {new Date().getFullYear()} DK Spa. Todos os direitos reservados.</span></footer>
-    {open&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeBooking()}}><div className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" aria-describedby="booking-description"><button ref={closeButtonRef} className="modal-close" aria-label="Fechar janela de marcação" onClick={closeBooking}><X/></button>{sent?<div className="success" role="status"><div className="success-icon"><Check/></div><h2 id="booking-title">Pedido preparado.</h2><p id="booking-description">Esta demonstração ainda não está ligada a uma base de dados. A equipa DK Spa terá de confirmar a integração para receber e gerir pedidos reais.</p><button className="btn-primary" onClick={closeBooking}>Fechar</button></div>:<><div className="section-kicker">O SEU MOMENTO COMEÇA AQUI</div><h2 id="booking-title">Solicitar uma<br/><em>marcação.</em></h2><p id="booking-description" className="muted">Deixe os seus dados. A disponibilidade será confirmada pela equipa.</p><form onSubmit={submit}><label>Serviço pretendido<select name="service" value={form.service} onChange={update} required><option value="">Seleccione um serviço</option>{services.map(s=><option key={s.n} value={s.title}>{s.title}</option>)}</select></label><div className="form-row"><label>Data preferida<input type="date" name="date" min={getToday()} value={form.date} onChange={update} required/></label><label>Hora preferida<input type="time" name="time" value={form.time} onChange={update} required/></label></div><label>Nome completo<input name="name" autoComplete="name" value={form.name} onChange={update} placeholder="O seu nome" required/></label><label>Telefone / WhatsApp<input type="tel" name="phone" autoComplete="tel" inputMode="tel" minLength={6} value={form.phone} onChange={update} placeholder="+244 ..." required/></label><label>Observações (opcional)<textarea name="notes" value={form.notes} onChange={update} rows={2} placeholder="Alguma preferência ou informação importante?"/></label><button className="btn-primary form-submit" type="submit">Enviar pedido de marcação <ArrowUpRight size={17}/></button><small className="privacy-note">Os seus dados serão usados apenas para tratar deste pedido. Nesta fase, o formulário é demonstrativo e não envia nem guarda dados.</small></form></>}</div></div>}
+    {open&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeBooking()}}><div className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title" aria-describedby="booking-description"><button ref={closeButtonRef} className="modal-close" aria-label="Fechar janela de marcação" onClick={closeBooking}><X/></button>{sent?<div className="success" role="status"><div className="success-icon"><Check/></div><h2 id="booking-title">Pedido preparado.</h2><p id="booking-description">Recebemos o seu pedido de marcação. A equipa DK Spa irá analisar a disponibilidade e entrar em contacto para confirmar.</p><button className="btn-primary" onClick={closeBooking}>Fechar</button></div>:<><div className="section-kicker">O SEU MOMENTO COMEÇA AQUI</div><h2 id="booking-title">Solicitar uma<br/><em>marcação.</em></h2><p id="booking-description" className="muted">Deixe os seus dados. A disponibilidade será confirmada pela equipa.</p><form onSubmit={submit}><label>Serviço pretendido<select name="service" value={form.service} onChange={update} required><option value="">Seleccione um serviço</option>{services.map(s=><option key={s.n} value={s.title}>{s.title}</option>)}</select></label><div className="form-row"><label>Data preferida<input type="date" name="date" min={getToday()} value={form.date} onChange={update} required/></label><label>Hora preferida<input type="time" name="time" value={form.time} onChange={update} required/></label></div><label>Nome completo<input name="name" autoComplete="name" value={form.name} onChange={update} placeholder="O seu nome" required/></label><label>Telefone / WhatsApp<input type="tel" name="phone" autoComplete="tel" inputMode="tel" minLength={6} value={form.phone} onChange={update} placeholder="+244 ..." required/></label><label>Observações (opcional)<textarea name="notes" value={form.notes} onChange={update} rows={2} placeholder="Alguma preferência ou informação importante?"/></label>{submitError&&<p className="form-error" role="alert">{submitError}</p>}<button className="btn-primary form-submit" type="submit" disabled={submitting}>{submitting?"A enviar pedido…":"Enviar pedido de marcação"} <ArrowUpRight size={17}/></button><small className="privacy-note">Os seus dados serão utilizados para tratar deste pedido. O envio não significa confirmação automática da marcação.</small></form></>}</div></div>}
   </>;
 }
 
