@@ -129,7 +129,7 @@ export default function AdminPanel() {
     completed: bookings.filter(item => item.status === 'completed').length
   };
   const customers = Object.values(bookings.reduce<Record<string, { name: string; phone: string; visits: number; latest: string }>>((result, item) => {
-    const key = item.customer_phone.replace(/\\s+/g, '').toLowerCase();
+    const key = item.customer_phone.replace(/\s+/g, '').toLowerCase();
     const current = result[key];
     if (!current) result[key] = { name: item.customer_name, phone: item.customer_phone, visits: 1, latest: item.starts_at };
     else {
