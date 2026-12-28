@@ -92,9 +92,9 @@ function App() {
     try {
       const start = new Date(form.date + 'T' + form.time + ':00');
       if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) throw new Error('Escolha uma data e hora futuras.');
-      const end = new Date(start.getTime() + 60 * 60 * 1000);
       const selectedService = serviceOptions.find(service => service.id === form.service);
       if (!selectedService) throw new Error('SERVICE_NOT_CONFIGURED');
+      const end = new Date(start.getTime() + selectedService.duration_minutes * 60 * 1000);
       const { error } = await supabase.from('spa_bookings').insert({
         service_id: selectedService.id,
         customer_name: form.name.trim(),
