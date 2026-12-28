@@ -27,6 +27,8 @@ export default function AdminPanel() {
   const [hours, setHours] = useState<BusinessHour[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [calendarView, setCalendarView] = useState<'day' | 'week' | 'month'>('week');
+  const [calendarDate, setCalendarDate] = useState(() => { const now = new Date(); const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); });
 
   useEffect(() => {
     if (!open) return;
@@ -58,6 +60,19 @@ export default function AdminPanel() {
   };
 
   useEffect(() => { if (user) { void loadBookings(); void loadHours(); } }, [user]);
+
+  const calendarBookings = bookings.filter(item => {
+    const bookingDate = new Date(item.starts_at);
+    const selectedDate = new Date(calendarDate + 'T00:00:00');
+    if (calendarView === 'day') return bookingDate.toDateString() === selectedDate.toDateString();
+    if (calendarView === 'month') return bookingDate.getFullYear() === selectedDate.getFullYear() && bookingDate.getMonth() === selectedDate.getMonth();
+    const weekStart = new Date(selectedDate);
+    weekStart.setDate(selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7));
+    weekStart.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+    return bookingDate >= weekStart && bookingDate < weekEnd;
+  });
 
   const authenticate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -108,8 +123,7 @@ export default function AdminPanel() {
         </form> : <>
           <div className="admin-toolbar"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={signOut}><LogOut size={16}/> Sair</button></div>
           {busy && <p className="muted">A actualizar…</p>}
-          {!busy && bookings.length === 0 && <p className="muted">Ainda não existem marcações para apresentar.</p>}
-          <h3 className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 className="admin-subtitle">Pedidos de marcação</h3><div className="admin-bookings">{bookings.map(item => <article className="admin-booking" key={item.id}>
+          <h3 className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 className="admin-subtitle">Calendário de marcações</h3><div className="calendar-toolbar"><div className="calendar-views"><button type="button" className={calendarView === 'day' ? 'is-active' : ''} onClick={() => setCalendarView('day')}>Dia</button><button type="button" className={calendarView === 'week' ? 'is-active' : ''} onClick={() => setCalendarView('week')}>Semana</button><button type="button" className={calendarView === 'month' ? 'is-active' : ''} onClick={() => setCalendarView('month')}>Mês</button></div><label>Data de referência<input type="date" value={calendarDate} onChange={e => setCalendarDate(e.target.value)}/></label></div>{!busy && calendarBookings.length === 0 && <p className="muted">Não existem marcações neste período.</p>}<div className="admin-bookings">{calendarBookings.map(item => <article className="admin-booking" key={item.id}>
             <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
             <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
               <option value="pending">Pendente</option><option value="confirmed">Confirmada</option><option value="rejected">Rejeitada</option><option value="cancelled">Cancelada</option><option value="completed">Concluída</option>
