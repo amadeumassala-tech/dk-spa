@@ -3,6 +3,9 @@ import { X, LockKeyhole, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import '../admin.css';
 
+type BusinessHour = { weekday: number; opens_at: string | null; closes_at: string | null; is_closed: boolean; };
+const weekdays = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
 type Booking = {
   id: string;
   reference: string;
@@ -21,6 +24,7 @@ export default function AdminPanel() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [user, setUser] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [hours, setHours] = useState<BusinessHour[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -28,6 +32,20 @@ export default function AdminPanel() {
     if (!open) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
   }, [open]);
+
+  const loadHours = async () => {
+    const { data, error } = await supabase.from('spa_business_hours').select('weekday,opens_at,closes_at,is_closed').order('weekday');
+    if (error) setMessage('Não foi possível carregar os horários de funcionamento.');
+    else setHours((data ?? []) as BusinessHour[]);
+  };
+
+  const saveHour = async (hour: BusinessHour) => {
+    setBusy(true);
+    const { error } = await supabase.from('spa_business_hours').update({ opens_at: hour.is_closed ? null : hour.opens_at, closes_at: hour.is_closed ? null : hour.closes_at, is_closed: hour.is_closed }).eq('weekday', hour.weekday);
+    if (error) setMessage('Não foi possível guardar o horário.');
+    else setMessage('Horário actualizado.');
+    setBusy(false);
+  };
 
   const loadBookings = async () => {
     setBusy(true);
@@ -39,7 +57,7 @@ export default function AdminPanel() {
     setBusy(false);
   };
 
-  useEffect(() => { if (user) void loadBookings(); }, [user]);
+  useEffect(() => { if (user) { void loadBookings(); void loadHours(); } }, [user]);
 
   const authenticate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -91,7 +109,7 @@ export default function AdminPanel() {
           <div className="admin-toolbar"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={signOut}><LogOut size={16}/> Sair</button></div>
           {busy && <p className="muted">A actualizar…</p>}
           {!busy && bookings.length === 0 && <p className="muted">Ainda não existem marcações para apresentar.</p>}
-          <div className="admin-bookings">{bookings.map(item => <article className="admin-booking" key={item.id}>
+          <h3 className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 className="admin-subtitle">Pedidos de marcação</h3><div className="admin-bookings">{bookings.map(item => <article className="admin-booking" key={item.id}>
             <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
             <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
               <option value="pending">Pendente</option><option value="confirmed">Confirmada</option><option value="rejected">Rejeitada</option><option value="cancelled">Cancelada</option><option value="completed">Concluída</option>
