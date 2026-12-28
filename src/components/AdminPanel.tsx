@@ -18,6 +18,21 @@ type Booking = {
   spa_services: { name: string } | null;
 };
 
+
+type Payment = {
+  id: string;
+  booking_id: string;
+  amount: number;
+  method: 'cash' | 'bank_transfer' | 'multicaixa' | 'other';
+  status: 'received' | 'refunded' | 'void';
+  received_at: string;
+  reference: string | null;
+  notes: string | null;
+  spa_bookings: { reference: string; customer_name: string } | null;
+};
+const paymentMethods = { cash: 'Numerário', bank_transfer: 'Transferência', multicaixa: 'Multicaixa', other: 'Outro' };
+const money = (value: number) => new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 2 }).format(value) + ' Kz';
+
 export default function AdminPanel() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('Intensotravel@gmail.com');
@@ -27,6 +42,8 @@ export default function AdminPanel() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [hours, setHours] = useState<BusinessHour[]>([]);
   const [services, setServices] = useState<SpaService[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [paymentDraft, setPaymentDraft] = useState({ booking_id: '', amount: '', method: 'cash' as Payment['method'], reference: '', notes: '' });
   const [serviceDraft, setServiceDraft] = useState({ name: '', description: '', duration_minutes: '60', price_amount: '' });
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -107,7 +124,49 @@ export default function AdminPanel() {
     setBusy(false);
   };
 
-  useEffect(() => { if (user) { void loadBookings(); void loadHours(); void loadServices(); } }, [user]);
+
+  const loadPayments = async () => {
+    const { data, error } = await supabase.from('spa_payments')
+      .select('id,booking_id,amount,method,status,received_at,reference,notes,spa_bookings(reference,customer_name)')
+      .order('received_at', { ascending: false });
+    if (error) setMessage('Não foi possível carregar os registos financeiros.');
+    else setPayments((data ?? []) as unknown as Payment[]);
+  };
+
+  const savePayment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const amount = Number(paymentDraft.amount);
+    if (!paymentDraft.booking_id || !Number.isFinite(amount) || amount <= 0) {
+      setMessage('Seleccione uma marcação e indique um valor válido.');
+      return;
+    }
+    setBusy(true);
+    setMessage('');
+    const { error } = await supabase.from('spa_payments').insert({
+      booking_id: paymentDraft.booking_id,
+      amount,
+      method: paymentDraft.method,
+      reference: paymentDraft.reference.trim() || null,
+      notes: paymentDraft.notes.trim() || null
+    });
+    if (error) setMessage('Não foi possível registar o pagamento. Confirme as permissões e os dados.');
+    else {
+      setMessage('Pagamento registado com sucesso.');
+      setPaymentDraft({ booking_id: '', amount: '', method: 'cash', reference: '', notes: '' });
+      await loadPayments();
+    }
+    setBusy(false);
+  };
+
+  const updatePaymentStatus = async (id: string, status: Payment['status']) => {
+    setBusy(true);
+    const { error } = await supabase.from('spa_payments').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+    if (error) setMessage('Não foi possível actualizar o estado do pagamento.');
+    else await loadPayments();
+    setBusy(false);
+  };
+
+  useEffect(() => { if (user) { void loadBookings(); void loadHours(); void loadServices(); void loadPayments(); } }, [user]);
 
   const calendarBookings = bookings.filter(item => {
     const bookingDate = new Date(item.starts_at);
@@ -172,6 +231,7 @@ export default function AdminPanel() {
     await supabase.auth.signOut();
     setUser(null);
     setBookings([]);
+    setPayments([]);
     setPassword('');
   };
 
@@ -199,6 +259,37 @@ export default function AdminPanel() {
           </section>
           <h3 className="admin-subtitle">Clientes</h3>
           {customers.length === 0 ? <p className="muted">A lista de clientes aparecerá aqui quando forem recebidos pedidos de marcação.</p> : <div className="admin-customers">{customers.map(customer => <article className="admin-customer" key={customer.phone}><div><b>{customer.name}</b><small>{customer.phone}</small></div><span>{customer.visits} {customer.visits === 1 ? 'pedido' : 'pedidos'}</span><small>Último pedido: {new Date(customer.latest).toLocaleDateString('pt-AO')}</small></article>)}</div>}
+
+          <h3 className="admin-subtitle">Financeiro · pagamentos</h3>
+          <p className="muted">Registe apenas valores efectivamente recebidos. Pagamentos parciais podem ser lançados em vários registos; estornos e anulações ficam identificados no histórico.</p>
+          <section className="admin-dashboard admin-finance-summary" aria-label="Resumo financeiro">
+            <div className="admin-stat"><span>Total recebido</span><strong>{money(payments.filter(item => item.status === 'received').reduce((sum, item) => sum + Number(item.amount), 0))}</strong><small>Registos recebidos</small></div>
+            <div className="admin-stat"><span>Estornado</span><strong>{money(payments.filter(item => item.status === 'refunded').reduce((sum, item) => sum + Number(item.amount), 0))}</strong><small>Valores devolvidos</small></div>
+            <div className="admin-stat"><span>Receita líquida</span><strong>{money(payments.reduce((sum, item) => sum + (item.status === 'received' ? Number(item.amount) : item.status === 'refunded' ? -Number(item.amount) : 0), 0))}</strong><small>Recebido menos estornos</small></div>
+          </section>
+          <form className="admin-payment-form" onSubmit={savePayment}>
+            <label>Marcação associada
+              <select value={paymentDraft.booking_id} onChange={e => setPaymentDraft(current => ({ ...current, booking_id: e.target.value }))} required>
+                <option value="">Seleccione uma marcação</option>
+                {bookings.map(item => <option key={item.id} value={item.id}>{item.reference} · {item.customer_name}</option>)}
+              </select>
+            </label>
+            <div className="admin-payment-fields">
+              <label>Valor recebido (Kz)<input type="number" min="1" step="0.01" value={paymentDraft.amount} onChange={e => setPaymentDraft(current => ({ ...current, amount: e.target.value }))} required/></label>
+              <label>Meio de pagamento<select value={paymentDraft.method} onChange={e => setPaymentDraft(current => ({ ...current, method: e.target.value as Payment['method'] }))}><option value="cash">Numerário</option><option value="bank_transfer">Transferência</option><option value="multicaixa">Multicaixa</option><option value="other">Outro</option></select></label>
+            </div>
+            <label>Referência da operação (opcional)<input value={paymentDraft.reference} onChange={e => setPaymentDraft(current => ({ ...current, reference: e.target.value }))} maxLength={160} placeholder="N.º de transferência ou comprovativo"/></label>
+            <label>Observações (opcional)<textarea value={paymentDraft.notes} onChange={e => setPaymentDraft(current => ({ ...current, notes: e.target.value }))} maxLength={1000} rows={2}/></label>
+            <button className="btn-primary" type="submit" disabled={busy || bookings.length === 0}>{busy ? 'A guardar…' : 'Registar pagamento'}</button>
+            {bookings.length === 0 && <small className="muted">É necessário existir uma marcação para associar o pagamento.</small>}
+          </form>
+          <div className="admin-payments-list">
+            {payments.length === 0 ? <p className="muted">Ainda não existem pagamentos registados. Os indicadores permanecem a zero até serem lançadas operações reais.</p> : payments.map(payment => <article className="admin-payment-row" key={payment.id}>
+              <div><b>{payment.spa_bookings?.customer_name ?? 'Cliente'} · {money(Number(payment.amount))}</b><small>{payment.spa_bookings?.reference ?? 'Marcação'} · {paymentMethods[payment.method]} · {new Date(payment.received_at).toLocaleString('pt-AO')}</small>{payment.reference && <small>Referência: {payment.reference}</small>}{payment.notes && <p>{payment.notes}</p>}</div>
+              <div className="admin-payment-actions"><span className={'payment-state ' + payment.status}>{payment.status === 'received' ? 'Recebido' : payment.status === 'refunded' ? 'Estornado' : 'Anulado'}</span><select aria-label={'Estado do pagamento ' + payment.id} value={payment.status} onChange={e => void updatePaymentStatus(payment.id, e.target.value as Payment['status'])} disabled={busy}><option value="received">Recebido</option><option value="refunded">Estornado</option><option value="void">Anulado</option></select></div>
+            </article>)}
+          </div>
+
           <h3 className="admin-subtitle">Catálogo de serviços</h3>
           <p className="muted">Adicione e actualize os tratamentos, preços e duração. Desactivar um serviço impede novas marcações sem apagar o histórico existente.</p>
           <form className="admin-service-form" onSubmit={saveService}>
