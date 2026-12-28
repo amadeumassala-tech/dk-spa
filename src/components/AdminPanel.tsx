@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, LockKeyhole, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import '../admin.css';
 
 type Booking = {
   id: string;
