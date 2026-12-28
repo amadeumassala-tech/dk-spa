@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ArrowUpRight, Menu, X, Instagram, MapPin, Clock3, Phone, Sparkles, Flower2, Heart, Check } from 'lucide-react';
+import { ArrowUpRight, Menu, X, Camera, MapPin, Clock3, Phone, Sparkles, Flower2, Heart, Check } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import AdminPanel from './components/AdminPanel';
 
