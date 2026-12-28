@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import { X, LockKeyhole, LogOut, RefreshCw } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+type Booking = {
+  id: string;
+  reference: string;
+  customer_name: string;
+  customer_phone: string;
+  starts_at: string;
+  status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed';
+  notes: string | null;
+  spa_services: { name: string } | null;
+};
+
+export default function AdminPanel() {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('Intensotravel@gmail.com');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [user, setUser] = useState<string | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
+  }, [open]);
+
+  const loadBookings = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.from('spa_bookings')
+      .select('id, reference, customer_name, customer_phone, starts_at, status, notes, spa_services(name)')
+      .order('starts_at', { ascending: true });
+    if (error) setMessage('Não foi possível carregar as marcações. Confirme se esta conta tem permissões de administrador.');
+    else setBookings((data ?? []) as unknown as Booking[]);
+    setBusy(false);
+  };
+
+  useEffect(() => { if (user) void loadBookings(); }, [user]);
+
+  const authenticate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage('');
+    if (email.trim().toLowerCase() !== 'intensotravel@gmail.com') {
+      setMessage('Este endereço não está autorizado para administração.');
+      setBusy(false);
+      return;
+    }
+    const result = mode === 'login'
+      ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      : await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } });
+    if (result.error) setMessage(result.error.message);
+    else if (mode === 'register' && !result.data.session) setMessage('Conta criada. Confirme o endereço através do e-mail enviado e depois entre no painel.');
+    else setUser(result.data.user?.email ?? email.trim());
+    setBusy(false);
+  };
+
+  const updateStatus = async (id: string, status: Booking['status']) => {
+    setBusy(true);
+    const { error } = await supabase.from('spa_bookings').update({ status }).eq('id', id);
+    if (error) setMessage('Não foi possível actualizar a marcação. Verifique as permissões.');
+    else await loadBookings();
+    setBusy(false);
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setBookings([]);
+    setPassword('');
+  };
+
+  return <>
+    <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog"><LockKeyhole size={15}/> Área administrativa</button>
+    {open && <div className="admin-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
+      <section className="admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+        <button className="admin-close" onClick={() => setOpen(false)} aria-label="Fechar"><X/></button>
+        <div className="section-kicker">DK SPA · ACESSO RESTRITO</div>
+        <h2 id="admin-title">Gestão de <em>marcações.</em></h2>
+        {!user ? <form className="admin-auth-form" onSubmit={authenticate}>
+          <p className="muted">Acesso reservado ao administrador autorizado.</p>
+          <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required/></label>
+          <label>Palavra-passe<input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required/></label>
+          <button className="btn-primary" disabled={busy}>{busy ? 'A processar…' : mode === 'login' ? 'Entrar' : 'Criar acesso'}</button>
+          <button type="button" className="admin-mode" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Primeiro acesso? Criar conta' : 'Já tem conta? Entrar'}</button>
+        </form> : <>
+          <div className="admin-toolbar"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={signOut}><LogOut size={16}/> Sair</button></div>
+          {busy && <p className="muted">A actualizar…</p>}
+          {!busy && bookings.length === 0 && <p className="muted">Ainda não existem marcações para apresentar.</p>}
+          <div className="admin-bookings">{bookings.map(item => <article className="admin-booking" key={item.id}>
+            <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
+            <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
+              <option value="pending">Pendente</option><option value="confirmed">Confirmada</option><option value="rejected">Rejeitada</option><option value="cancelled">Cancelada</option><option value="completed">Concluída</option>
+            </select>
+          </article>)}</div>
+        </>}
+        {message && <p className="admin-message" role="status">{message}</p>}
+      </section>
+    </div>}
+  </>;
+}
