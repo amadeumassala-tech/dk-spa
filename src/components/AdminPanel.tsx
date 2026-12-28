@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { X, LockKeyhole, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import '../admin.css';
@@ -41,7 +41,7 @@ export default function AdminPanel() {
 
   useEffect(() => { if (user) void loadBookings(); }, [user]);
 
-  const authenticate = async (event: React.FormEvent<HTMLFormElement>) => {
+  const authenticate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setMessage('');
