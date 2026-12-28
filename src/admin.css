@@ -25,3 +25,22 @@
 .admin-customer>span{align-self:center}
 .admin-customer>small{grid-column:1/-1}
 @media(max-width:620px){.admin-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-stat{padding:12px}.admin-customer{grid-template-columns:1fr}.admin-customer>span{justify-self:start}.admin-customer>small{grid-column:auto}}
+
+
+.admin-service-form{display:grid;gap:12px;padding:16px;border:1px solid #cbd5ce;background:#fff;margin:12px 0 16px}
+.admin-service-form label{display:grid;gap:6px;font-size:12px;color:#52645c}
+.admin-service-form input,.admin-service-form textarea{box-sizing:border-box;width:100%;padding:10px 11px;border:1px solid #b8c4bc;background:#fff;color:#183d35;font:inherit;min-width:0}
+.admin-service-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-service-actions,.admin-service-row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-service-actions .btn-primary{padding:10px 14px}
+.admin-services-list{display:grid;gap:8px}
+.admin-service-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 15px;border:1px solid #cbd5ce;background:#fff}
+.admin-service-info{display:grid;gap:6px;min-width:0}
+.admin-service-info>div{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.admin-service-info b{font-size:14px}
+.admin-service-info small,.admin-service-info p{font-size:12px;color:#64746c;margin:0}
+.service-state{font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border:1px solid #b8c4bc;color:#64746c}
+.service-state.active{border-color:#8ba99b;color:#183d35;background:#edf4ef}
+.admin-service-row-actions button{padding:8px 10px;border:1px solid #b8c4bc;background:transparent;color:#183d35;font:inherit;font-size:12px;cursor:pointer}
+.admin-service-row-actions button:last-child{background:#183d35;color:#fff;border-color:#183d35}
+@media(max-width:560px){.admin-service-fields{grid-template-columns:1fr}.admin-service-row{align-items:stretch;flex-direction:column}.admin-service-row-actions button{flex:1}}
