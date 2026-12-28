@@ -1,11 +1,12 @@
 # DK Spa
 
-Website institucional e futura plataforma de marcações do DK Spa.
+Website institucional e plataforma de marcações e gestão do DK Spa.
 
 ## Stack
 - React + TypeScript + Vite
 - CSS responsivo, mobile-first
-- Preparado para integração futura com Supabase e Cloudflare Workers Static Assets
+- Supabase para catálogo, marcações, horários e autenticação administrativa
+- Preparado para publicação em Cloudflare Workers Static Assets
 
 ## Desenvolvimento
 ```bash
@@ -15,7 +16,7 @@ npm run build
 ```
 
 ## Estado actual
-A interface inicial e o formulário demonstrativo estão implementados. O formulário ainda não grava nem envia pedidos. Antes de receber marcações reais, é necessário configurar Supabase, autenticação, regras de acesso, gestão administrativa e notificações.
+A interface institucional e o fluxo de pedidos de marcação estão ligados ao Supabase. Os pedidos são registados como pendentes; a confirmação continua a ser manual pela equipa. O painel administrativo permite gerir marcações, calendário, horários, clientes e catálogo de serviços.
 
 ## Dados a confirmar
 Morada, telefone/WhatsApp, horários, redes sociais, catálogo oficial, preços, durações e fotografias próprias do DK Spa.
@@ -28,4 +29,6 @@ Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABA
 The sample service catalogue and opening hours are fictional development data. Replace them with DK Spa's approved services, prices, durations and hours before public launch.
 
 ## Painel administrativo
-O painel inclui gestão de pedidos de marcação, alteração dos horários de funcionamento e consulta do calendário por dia, semana ou mês. Os dados de demonstração (serviços, preços e horários) são provisórios e devem ser substituídos pelos dados oficiais do DK Spa antes da entrada em produção.
+O painel inclui indicadores, directório de clientes, gestão de marcações, calendário por dia/semana/mês, horários de funcionamento e catálogo de serviços (criar, editar, activar/desactivar, preço e duração). Os serviços desactivados permanecem associados ao histórico de marcações. O primeiro acesso administrativo é atribuído pelo trigger de autenticação apenas ao endereço autorizado `Intensotravel@gmail.com`.
+
+O catálogo e os horários actuais são dados fictícios de desenvolvimento. Substitua-os pelos dados oficiais do DK Spa antes da entrada em produção. A integração de pagamentos e notificações ainda não está concluída.
