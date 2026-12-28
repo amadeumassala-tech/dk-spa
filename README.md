@@ -26,3 +26,6 @@ Morada, telefone/WhatsApp, horários, redes sociais, catálogo oficial, preços,
 Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the DK Spa Supabase project settings. Never commit `.env.local`, a secret key, or a service-role key.
 
 The sample service catalogue and opening hours are fictional development data. Replace them with DK Spa's approved services, prices, durations and hours before public launch.
+
+## Painel administrativo
+O painel inclui gestão de pedidos de marcação, alteração dos horários de funcionamento e consulta do calendário por dia, semana ou mês. Os dados de demonstração (serviços, preços e horários) são provisórios e devem ser substituídos pelos dados oficiais do DK Spa antes da entrada em produção.
