@@ -74,6 +74,26 @@ export default function AdminPanel() {
     return bookingDate >= weekStart && bookingDate < weekEnd;
   });
 
+  const dashboardStats = {
+    total: bookings.length,
+    pending: bookings.filter(item => item.status === 'pending').length,
+    confirmed: bookings.filter(item => item.status === 'confirmed').length,
+    completed: bookings.filter(item => item.status === 'completed').length
+  };
+  const customers = Object.values(bookings.reduce<Record<string, { name: string; phone: string; visits: number; latest: string }>>((result, item) => {
+    const key = item.customer_phone.replace(/\\s+/g, '').toLowerCase();
+    const current = result[key];
+    if (!current) result[key] = { name: item.customer_name, phone: item.customer_phone, visits: 1, latest: item.starts_at };
+    else {
+      current.visits += 1;
+      if (new Date(item.starts_at) > new Date(current.latest)) {
+        current.latest = item.starts_at;
+        current.name = item.customer_name;
+      }
+    }
+    return result;
+  }, {})).sort((a, b) => new Date(b.latest).getTime() - new Date(a.latest).getTime());
+
   const authenticate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
@@ -123,6 +143,14 @@ export default function AdminPanel() {
         </form> : <>
           <div className="admin-toolbar"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={signOut}><LogOut size={16}/> Sair</button></div>
           {busy && <p className="muted">A actualizar…</p>}
+          <section className="admin-dashboard" aria-label="Resumo de actividade">
+            <div className="admin-stat"><span>Pedidos registados</span><strong>{dashboardStats.total}</strong><small>Total de marcações</small></div>
+            <div className="admin-stat"><span>Pendentes</span><strong>{dashboardStats.pending}</strong><small>Aguardam análise</small></div>
+            <div className="admin-stat"><span>Confirmadas</span><strong>{dashboardStats.confirmed}</strong><small>Visitas agendadas</small></div>
+            <div className="admin-stat"><span>Concluídas</span><strong>{dashboardStats.completed}</strong><small>Atendimentos finalizados</small></div>
+          </section>
+          <h3 className="admin-subtitle">Clientes</h3>
+          {customers.length === 0 ? <p className="muted">A lista de clientes aparecerá aqui quando forem recebidos pedidos de marcação.</p> : <div className="admin-customers">{customers.map(customer => <article className="admin-customer" key={customer.phone}><div><b>{customer.name}</b><small>{customer.phone}</small></div><span>{customer.visits} {customer.visits === 1 ? 'pedido' : 'pedidos'}</span><small>Último pedido: {new Date(customer.latest).toLocaleDateString('pt-AO')}</small></article>)}</div>}
           <h3 className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 className="admin-subtitle">Calendário de marcações</h3><div className="calendar-toolbar"><div className="calendar-views"><button type="button" className={calendarView === 'day' ? 'is-active' : ''} onClick={() => setCalendarView('day')}>Dia</button><button type="button" className={calendarView === 'week' ? 'is-active' : ''} onClick={() => setCalendarView('week')}>Semana</button><button type="button" className={calendarView === 'month' ? 'is-active' : ''} onClick={() => setCalendarView('month')}>Mês</button></div><label>Data de referência<input type="date" value={calendarDate} onChange={e => setCalendarDate(e.target.value)}/></label></div>{!busy && calendarBookings.length === 0 && <p className="muted">Não existem marcações neste período.</p>}<div className="admin-bookings">{calendarBookings.map(item => <article className="admin-booking" key={item.id}>
             <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
             <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
