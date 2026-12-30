@@ -24,3 +24,11 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Acesso administrativo visível no cabeçalho, sem esconder a plataforma no rodapé. */
+.header .admin-access-trigger{color:var(--green);border:1px solid #c7d0c8;background:transparent;padding:12px 14px;font-size:11px;white-space:nowrap;transition:background .2s ease,border-color .2s ease}
+.header .admin-access-trigger:hover{background:#e8efe9;border-color:#9eafa3}
+.header .admin-access-trigger:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(max-width:900px){.header .admin-access-trigger{padding:10px 11px;font-size:10px}.header .admin-access-trigger svg{width:13px;height:13px}}
+@media(max-width:650px){.header .admin-access-trigger{display:none}.nav .admin-access-trigger{display:inline-flex;width:max-content;color:var(--green);border-color:#c7d0c8;margin-top:4px}}
