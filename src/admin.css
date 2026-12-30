@@ -68,3 +68,31 @@
 .admin-module-nav a{flex:0 0 auto;padding:8px 12px;border:1px solid #cbd5ce;background:#fff;color:#183d35;text-decoration:none;font-size:11px;white-space:nowrap}
 .admin-module-nav a:hover,.admin-module-nav a:focus-visible{background:#183d35;color:#fff;outline-offset:2px}
 .admin-panel [id^="admin-"]{scroll-margin-top:72px}
+
+/* Painel administrativo: evitar cortes e rolagem horizontal em dispositivos móveis. */
+.admin-panel{box-sizing:border-box;width:min(900px,100%);max-height:min(92dvh,900px);overflow-x:hidden;overscroll-behavior:contain}
+.admin-panel *{min-width:0}
+.admin-panel input,.admin-panel select,.admin-panel textarea{max-width:100%;box-sizing:border-box}
+.admin-module-nav{max-width:100%;overscroll-behavior-x:contain}
+.admin-booking,.admin-service-row,.admin-payment-row,.admin-customer{overflow-wrap:anywhere}
+@media(max-width:700px){
+ .admin-backdrop{padding:8px;place-items:center}
+ .admin-panel{width:100%;max-height:calc(100dvh - 16px);padding:22px 16px}
+ .admin-toolbar{align-items:stretch}
+ .admin-toolbar button{justify-content:center}
+ .admin-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-finance-summary{grid-template-columns:1fr 1fr}
+ .admin-module-nav{margin-inline:-2px;padding:10px 2px}
+ .admin-module-nav a{font-size:10px;padding:9px 10px}
+ .admin-service-fields,.admin-payment-fields{grid-template-columns:1fr}
+ .admin-service-row,.admin-payment-row,.admin-booking{align-items:stretch;flex-direction:column}
+ .admin-service-row-actions,.admin-payment-actions{width:100%}
+ .admin-service-row-actions button{flex:1}
+ .admin-payment-actions select{flex:1;min-width:0}
+ .admin-hour{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+ .admin-finance-summary{grid-template-columns:1fr}
+ .admin-stat{padding:11px}
+ .admin-panel h2{font-size:28px}
+}
