@@ -122,9 +122,9 @@ function App() {
       <a className="brand" href="#inicio" aria-label="DK Spa — página inicial"><span className="brand-mark" aria-hidden="true">DK</span><span><b>DK SPA</b><small>BEAUTY · WELLNESS · CARE</small></span></a>
       <nav id="primary-navigation" className={menu?'nav nav-open':'nav'} aria-label="Navegação principal">
         <a href="#sobre" onClick={()=>setMenu(false)}>O espaço</a><a href="#servicos" onClick={()=>setMenu(false)}>Serviços</a><a href="#experiencia" onClick={()=>setMenu(false)}>Experiência</a><a href="#contactos" onClick={()=>setMenu(false)}>Contactos</a>
+        <AdminPanel />
       </nav>
       <button className="header-cta" onClick={()=>{setOpen(true);setMenu(false)}}>Agendar visita <ArrowUpRight size={16}/></button>
-      <AdminPanel />
       <button className="menu-toggle" aria-label={menu?'Fechar menu':'Abrir menu'} aria-expanded={menu} aria-controls="primary-navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
     </header>
     <main id="conteudo">
