@@ -1,9 +1,9 @@
 name: Build DK Spa
 on:
   pull_request:
-    branches: [main]
+    branches: [main, cloudflare-preview]
   push:
-    branches: [main]
+    branches: [main, cloudflare-preview]
 jobs:
   build:
     runs-on: ubuntu-latest
