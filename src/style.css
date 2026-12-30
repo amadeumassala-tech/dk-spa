@@ -13,3 +13,45 @@
 @media(max-width:900px){.site-header{padding:0 4%;height:74px}.main-nav{gap:15px}.hero{min-height:590px;padding:0 7%}.section{padding:85px 7%}.treatment-image{height:190px}.treatment-info{padding:17px}.care-copy{padding:60px 9%}.care-photo,.care-section{min-height:480px}}
 @media(max-width:650px){.site-header{height:70px;padding:0 5%}.main-nav{display:none;position:absolute;top:70px;left:0;right:0;background:var(--cream);padding:22px 6%;flex-direction:column;align-items:flex-start;gap:20px;border-top:1px solid #e4ddd2}.main-nav.nav-open{display:flex}.main-nav .admin-access-trigger{display:inline-flex}.header-cta{margin-left:auto;margin-right:12px;padding:10px 11px;font-size:9px;gap:6px;white-space:nowrap}.menu-toggle{display:block;padding:4px}.hero{height:calc(100svh - 70px);min-height:610px;max-height:780px;padding:0 7%}.hero-photo{background-position:58% center}.hero-shade{background:linear-gradient(90deg,#171c18b8,#1c211b45 100%),linear-gradient(0deg,#171c18a6,transparent 42%)}.hero-content{padding-bottom:30px}.hero h1{font-size:clamp(48px,13vw,65px);letter-spacing:-1.5px}.hero-content>p:not(.hero-kicker){font-size:12px;max-width:330px}.hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.hero-rating{margin-top:45px;font-size:8px}.hero-index{right:5%;top:40%}.hero-bottom{left:7%;right:7%;font-size:7px;letter-spacing:1px}.trust-strip{height:auto;min-height:80px;padding:18px 7%;display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:center;font-size:7px}.trust-strip i{display:none}.section{padding:72px 7%}.section-heading{display:block;margin-bottom:32px}.section h2,.care-copy h2{font-size:46px}.heading-aside{margin-top:20px}.treatment-grid{grid-template-columns:1fr;gap:22px}.treatment-card.featured{transform:none}.treatment-image{height:235px}.treatment-info{padding:20px}.treatment-info p{min-height:0}.care-section{grid-template-columns:1fr}.care-photo{min-height:0;height:280px}.care-copy{min-height:410px;padding:55px 8%}.care-signature{margin-top:45px}.expertise-intro{grid-template-columns:1fr;gap:28px}.expertise-photo{height:270px}.benefit-grid{grid-template-columns:1fr;margin-top:48px}.benefit-grid article:nth-child(odd){border-right:0}.benefit-grid article:nth-child(even){padding-left:0}.booking-banner{padding:65px 7%}.booking-banner h2{font-size:39px}.contact-section{grid-template-columns:1fr;gap:20px}.contact-list{padding-top:0}.site-footer{padding:27px 7%;display:grid;grid-template-columns:1fr;gap:18px}.booking-modal{padding:34px 22px;max-height:calc(100svh - 20px)}.form-row{grid-template-columns:1fr}.modal-backdrop{padding:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Ajustes de robustez para ecrãs intermédios e telemóveis. */
+img{max-width:100%}
+main,section,.site-header,.site-footer{min-width:0}
+@media (max-width:900px){
+  .site-header{gap:12px}
+  .main-nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--cream);padding:22px 6%;flex-direction:column;align-items:stretch;gap:16px;border-top:1px solid #e4ddd2;box-shadow:0 12px 24px #1d2b2412}
+  .main-nav.nav-open{display:flex}
+  .main-nav>a{padding:7px 0;font-size:13px}
+  .main-nav .admin-access-trigger{align-self:flex-start}
+  .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px}
+  .header-cta{margin-left:auto;white-space:nowrap}
+}
+@media (max-width:650px){
+  .site-header{gap:8px}
+  .brand{gap:7px;min-width:0}
+  .brand-mark{width:37px;height:37px;flex:0 0 37px}
+  .brand b{font-size:11px;letter-spacing:1.6px}
+  .brand small{font-size:6px;letter-spacing:.9px}
+  .header-cta{padding:10px 9px;font-size:9px;gap:5px;margin-right:0}
+  .hero{height:auto;min-height:max(650px,calc(100svh - 70px));padding-top:58px;padding-bottom:74px}
+  .hero-content{width:100%;padding-bottom:0}
+  .hero-rating{margin-top:34px;flex-wrap:wrap}
+  .hero-index{top:auto;bottom:64px;right:7%}
+  .hero-bottom{gap:12px}
+  .hero-bottom span:last-child{text-align:right}
+  .trust-strip{line-height:1.5}
+  .treatment-image{height:clamp(205px,62vw,280px)}
+  .care-photo{height:clamp(230px,68vw,320px)}
+  .expertise-photo{height:clamp(230px,68vw,300px)}
+  .booking-banner h2{font-size:clamp(34px,9vw,43px);letter-spacing:-1px}
+  .contact-list>div{align-items:flex-start}
+  .site-footer{overflow-wrap:anywhere}
+  .booking-modal{width:100%;padding:34px 20px 24px}
+}
+@media (max-width:380px){
+  .header-cta{font-size:0;width:40px;height:40px;padding:0;gap:0}
+  .header-cta svg{width:17px;height:17px}
+  .hero h1{font-size:clamp(43px,12vw,52px)}
+  .hero-bottom{font-size:6px;letter-spacing:.6px}
+  .section{padding-left:6%;padding-right:6%}
+}
