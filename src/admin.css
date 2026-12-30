@@ -61,3 +61,10 @@
 .payment-state.void{color:#64746c;background:#f2f3f1}
 .admin-finance-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:620px){.admin-payment-fields,.admin-finance-summary{grid-template-columns:1fr}.admin-payment-row{align-items:stretch;flex-direction:column}.admin-payment-actions{justify-content:space-between}}
+
+
+/* Navegação directa entre módulos do painel administrativo. */
+.admin-module-nav{position:sticky;top:0;z-index:5;display:flex;gap:7px;overflow-x:auto;padding:10px 0;margin:0 0 18px;background:#f5f0e8;border-bottom:1px solid #d8ded8;scrollbar-width:thin}
+.admin-module-nav a{flex:0 0 auto;padding:8px 12px;border:1px solid #cbd5ce;background:#fff;color:#183d35;text-decoration:none;font-size:11px;white-space:nowrap}
+.admin-module-nav a:hover,.admin-module-nav a:focus-visible{background:#183d35;color:#fff;outline-offset:2px}
+.admin-panel [id^="admin-"]{scroll-margin-top:72px}
