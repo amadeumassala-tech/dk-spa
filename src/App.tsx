@@ -123,8 +123,8 @@ function App() {
       <nav id="primary-navigation" className={menu?'nav nav-open':'nav'} aria-label="Navegação principal">
         <a className="active" href="#inicio" onClick={()=>setMenu(false)}>Início</a><a href="#servicos" onClick={()=>setMenu(false)}>Serviços⌄</a><a href="#sobre" onClick={()=>setMenu(false)}>Sobre Nós</a><a href="#galeria" onClick={()=>setMenu(false)}>Galeria</a><a href="#experiencia" onClick={()=>setMenu(false)}>A Experiência</a><a href="#contactos" onClick={()=>setMenu(false)}>Contactos</a>
       </nav>
-      <button className="header-cta" onClick={()=>{setOpen(true);setMenu(false)}}><span aria-hidden="true">▦</span> Marcar Consulta</button>
       <AdminPanel />
+      <button className="header-cta" onClick={()=>{setOpen(true);setMenu(false)}}><span aria-hidden="true">▦</span> Marcar Consulta</button>
       <button className="menu-toggle" aria-label={menu?'Fechar menu':'Abrir menu'} aria-expanded={menu} aria-controls="primary-navigation" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
     </header>
     <main id="conteudo">
