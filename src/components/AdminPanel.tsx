@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X, LockKeyhole, LogOut, RefreshCw } from 'lucide-react';
+import { X, CircleUserRound, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import '../admin.css';
 
@@ -236,7 +236,7 @@ export default function AdminPanel() {
   };
 
   return <>
-    <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog"><LockKeyhole size={15}/> Área administrativa</button>
+    <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-label="Abrir área administrativa" title="Área administrativa" aria-haspopup="dialog"><CircleUserRound size={22}/></button>
     {open && <div className="admin-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
       <section className="admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
         <button className="admin-close" onClick={() => setOpen(false)} aria-label="Fechar"><X/></button>
