@@ -111,3 +111,79 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}body{background:var(--cream)
  .benefit-grid p,.contact-list small{font-size:13px}
  .site-footer{font-size:11px}
 }
+
+
+/* DK SPA — acabamento final de consistência e responsividade (preview). */
+:root{
+  --dk-forest:#1f332b;
+  --dk-forest-hover:#2d493b;
+  --dk-cream:#faf8f4;
+  --dk-paper:#fffefa;
+  --dk-stone:#e8e2d8;
+  --dk-bronze:#b58b68;
+  --dk-copy:#59665e;
+}
+body{background:var(--dk-cream);color:#202923}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--dk-bronze);outline-offset:3px}
+.site-header{box-shadow:0 5px 24px rgba(31,51,43,.035)}
+.hero{background-color:#28372f}
+.hero-photo{background-position:center 52%}
+.hero-content{max-width:650px}
+.hero h1{max-width:620px;text-wrap:balance}
+.hero-content>p:not(.hero-kicker){max-width:460px}
+.section-heading h2,.expertise-intro h2,.contact-section h2,.care-copy h2,.booking-banner h2{text-wrap:balance}
+.treatment-card{display:flex;flex-direction:column;height:100%}
+.treatment-info{flex:1;gap:18px}
+.treatment-info>div:first-child{flex:1}
+.treatment-image img{display:block}
+.treatment-meta{gap:12px;flex-wrap:wrap}
+.benefit-grid article{min-height:116px}
+.booking-modal{width:min(560px,100%)}
+.booking-modal form{gap:15px}
+.booking-modal input,.booking-modal select,.booking-modal textarea{color:#202923}
+.booking-modal input::placeholder,.booking-modal textarea::placeholder{color:#858b84;opacity:1}
+.field-error{font-size:11px;color:#9c4238;line-height:1.5}
+.field-hint{font-size:10px;color:#747d75;line-height:1.5}
+.form-error{padding:10px 12px;background:#f7e9e5;border-left:2px solid #a94e40;line-height:1.55}
+.empty-services{max-width:680px;line-height:1.8}
+.site-footer{min-height:118px}
+.site-footer:after{font-size:clamp(120px,19vw,250px)}
+@media(min-width:1500px){
+ .hero{padding-left:max(9%,calc((100vw - 1320px)/2));padding-right:max(9%,calc((100vw - 1320px)/2))}
+ .section{padding-left:max(9%,calc((100vw - 1320px)/2));padding-right:max(9%,calc((100vw - 1320px)/2))}
+}
+@media(max-width:900px){
+ .site-header{padding-left:5%;padding-right:5%}
+ .main-nav{z-index:12}
+ .hero-index{right:5%}
+ .treatment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .treatment-card.featured{transform:none}
+ .treatment-image{height:clamp(190px,27vw,250px)}
+ .care-copy{padding-left:8%;padding-right:8%}
+}
+@media(max-width:650px){
+ .treatment-grid{grid-template-columns:minmax(0,1fr)}
+ .treatment-image{height:clamp(225px,66vw,310px)}
+ .treatment-info{gap:16px}
+ .section-heading{gap:20px}
+ .hero{background:#29382f}
+ .hero-photo{background-position:58% center}
+ .hero-shade{background:linear-gradient(90deg,rgba(17,27,22,.79),rgba(25,34,28,.34)),linear-gradient(0deg,rgba(17,27,22,.48),transparent 44%)}
+ .header-cta{min-height:40px}
+ .menu-toggle{min-width:42px;min-height:42px}
+ .booking-modal{max-height:calc(100svh - 20px);overflow-y:auto}
+ .booking-modal h2{font-size:clamp(36px,10vw,43px)}
+ .form-row{gap:14px}
+}
+@media(max-width:360px){
+ .brand small{letter-spacing:.55px;font-size:5.5px}
+ .header-cta{width:38px;height:40px}
+ .hero h1{font-size:44px}
+ .hero-rating{gap:7px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .hero-photo,.hero-content{animation:none!important}
+ *{transition-duration:.01ms!important}
+}
