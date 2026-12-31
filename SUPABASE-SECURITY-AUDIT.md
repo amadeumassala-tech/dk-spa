@@ -42,7 +42,7 @@ O histórico remoto contém nove versões:
 - `20261228215954 dk_spa_business_hours_policy_cleanup`
 - `20261228221754 add_admin_payment_records`
 
-A pasta `supabase/migrations` no Git contém sete ficheiros com timestamps e nomes diferentes. Não estão representadas por ficheiros próprios, pelo menos, as migrações de fundação, hardening inicial e registos de pagamentos. As restantes também precisam de correspondência verificada por conteúdo, não apenas pelo nome.
+A pasta `supabase/migrations` no Git contém seis ficheiros com timestamps e nomes diferentes. Não estão representadas por ficheiros próprios, pelo menos, as migrações de fundação, hardening inicial e registos de pagamentos. As restantes também precisam de correspondência verificada por conteúdo, não apenas pelo nome.
 
 **Não executar `db push`, `migration repair` ou renomear migrações para forçar correspondência.** Isso pode aplicar SQL repetido ou deixar o histórico inconsistente.
 
