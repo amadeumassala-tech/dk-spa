@@ -1,0 +1,65 @@
+# Supabase — auditoria sem custos adicionais
+
+**Data:** 2026-12-31  
+**Projeto:** DK Spa  
+**Branch de código:** `preview/dk-spa-reference-layout`
+
+## Limites desta etapa
+
+- Não criar Supabase Preview Branch, projeto novo, compute ou serviço pago.
+- Não executar DDL, GRANT/REVOKE, alterações de Auth ou migrações no projeto remoto.
+- Não alterar a branch `main`.
+- Usar o projeto Supabase existente apenas para consultas de leitura até existir um ambiente local de testes.
+
+## Estado remoto observado (consultas de leitura)
+
+Projeto ativo. Tabelas públicas encontradas: `spa_admins`, `spa_bookings`, `spa_business_hours`, `spa_payments` e `spa_services`.
+
+As cinco tabelas têm RLS ativo e políticas específicas. O fluxo público permite consultar serviços activos e horários e inserir pedidos de marcação pendentes. A administração depende de uma linha correspondente em `spa_admins`. Existe também uma restrição de exclusão para impedir sobreposição de marcações pendentes/confirmadas.
+
+### Privilégios SQL a reduzir
+
+A consulta a `information_schema.role_table_grants` mostrou que `anon` e `authenticated` têm privilégios de tabela demasiado amplos nas cinco tabelas, incluindo `TRUNCATE`, `TRIGGER` e `REFERENCES`, além de operações CRUD.
+
+As políticas RLS continuam a limitar operações ao nível das linhas, mas RLS não é uma barreira para `TRUNCATE`. Isto é uma configuração de menor privilégio a corrigir. **Não foi aplicada qualquer revogação no projeto remoto.**
+
+Antes de preparar uma migração final, confirmar os métodos realmente usados pela aplicação e conceder apenas o mínimo necessário:
+- `anon`: leitura pública de serviços/horários e inserção de pedidos de marcação.
+- `authenticated`: operações administrativas estritamente necessárias, sempre combinadas com as políticas RLS.
+- Funções RPC públicas: apenas a execução da função de disponibilidade que o fluxo público necessita; manter o retorno limitado a horários, sem dados pessoais.
+
+## Divergência do histórico de migrações
+
+O histórico remoto contém nove versões:
+
+- `20261228215359 dk_spa_booking_foundation`
+- `20261228215424 dk_spa_rls_and_extension_hardening`
+- `20261228215607 dk_spa_admin_email_assignment`
+- `20261228215609 dk_spa_initial_service_categories`
+- `20261228215654 dk_spa_revoke_public_definer_execution`
+- `20261228215914 dk_spa_sample_catalog_and_business_hours`
+- `20261228215938 dk_spa_available_slots_rpc`
+- `20261228215954 dk_spa_business_hours_policy_cleanup`
+- `20261228221754 add_admin_payment_records`
+
+A pasta `supabase/migrations` no Git contém sete ficheiros com timestamps e nomes diferentes. Não estão representadas por ficheiros próprios, pelo menos, as migrações de fundação, hardening inicial e registos de pagamentos. As restantes também precisam de correspondência verificada por conteúdo, não apenas pelo nome.
+
+**Não executar `db push`, `migration repair` ou renomear migrações para forçar correspondência.** Isso pode aplicar SQL repetido ou deixar o histórico inconsistente.
+
+## Bloqueio do teste local
+
+No ambiente de trabalho desta sessão não estão disponíveis os executáveis `supabase` nem `docker`. Por isso, não é possível iniciar aqui a stack local nem validar as migrações. O passo sem custos é preparar um ambiente local no computador de desenvolvimento e executar primeiro contra a base local. A CLI v3 usa a stack local por omissão para comandos de base de dados; comandos remotos exigem `--remote` e confirmação explícita.
+
+## Próximos passos seguros
+
+1. Disponibilizar Supabase CLI e runtime local (Docker ou runtime local suportado pela versão da CLI).
+2. Recuperar/reconstruir as migrações em falta a partir do esquema real, mantendo a ordem e os IDs do histórico.
+3. Testar o bootstrap completo e as políticas RLS localmente.
+4. Preparar uma migração de menor privilégio e testar todos os fluxos administrativos e públicos localmente.
+5. Só depois apresentar o diff para revisão. Nenhuma alteração remota deve ser executada sem autorização específica.
+
+## Fontes técnicas
+
+- [Supabase CLI v3 — alterações de comportamento](https://supabase.com/changelog/supabase-cli-v3)
+- [Supabase — desenvolvimento local](https://supabase.com/docs/guides/local-development/cli/getting-started)
+- [Supabase — uso e custos de branches](https://supabase.com/docs/guides/platform/manage-your-usage/branching)
