@@ -185,3 +185,54 @@ body.admin-mode{overflow:hidden!important}
 .admin-login-portal .admin-login-panel>h2{display:block;font-family:Georgia,'Times New Roman',serif;font-size:clamp(30px,4vw,42px);font-weight:400;margin:14px 0 22px}
 .admin-login-portal .admin-login-panel>.section-kicker{display:block}
 @media(max-width:560px){.admin-login-portal .admin-login-panel{padding:28px 20px}.admin-login-portal .admin-portal-topline{font-size:8px}}
+
+
+/* Fix de apresentação: portal administrativo isolado do cabeçalho público */
+.admin-portal{
+  position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;
+  max-height:100vh;max-height:100dvh;min-width:0;box-sizing:border-box;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;
+  z-index:2147483000!important;
+}
+.admin-portal *{box-sizing:border-box}
+.admin-portal>.admin-portal-topline,
+.admin-portal>.admin-toolbar,
+.admin-portal>.admin-app-shell{width:100%;min-width:0}
+.admin-portal>.admin-app-shell{grid-template-columns:240px minmax(0,1fr);align-items:stretch}
+.admin-portal .admin-sidebar{min-width:0}
+.admin-portal .admin-app-main{min-width:0;width:100%;overflow-x:hidden}
+.admin-portal .admin-stat strong{overflow-wrap:anywhere}
+.admin-portal .admin-upcoming-row,
+.admin-portal .admin-payment-row,
+.admin-portal .admin-service-row,
+.admin-portal .admin-booking{min-width:0}
+.admin-portal .admin-toolbar-actions{min-width:0}
+.admin-portal .admin-toolbar-actions>span{overflow-wrap:anywhere}
+.admin-login-portal{display:flex!important;align-items:center;justify-content:center}
+.admin-login-portal .admin-login-panel{width:min(480px,calc(100vw - 32px));margin:auto}
+@media(max-width:760px){
+  .admin-portal{padding:10px!important;gap:10px}
+  .admin-portal>.admin-app-shell{display:grid;grid-template-columns:minmax(0,1fr)}
+  .admin-portal .admin-sidebar{position:relative;top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:12px}
+  .admin-portal .admin-brand{grid-column:1/-1}
+  .admin-portal .admin-nav-link{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .admin-portal .admin-app-main{padding:16px 12px 32px}
+  .admin-portal .admin-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-portal .admin-finance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-portal .admin-overview-grid{grid-template-columns:minmax(0,1fr)}
+  .admin-portal .admin-hour{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-portal .admin-hour>*{min-width:0}
+  .admin-portal .admin-payment-fields,
+  .admin-portal .admin-service-fields{grid-template-columns:minmax(0,1fr)}
+  .admin-portal .admin-toolbar-actions{display:flex;flex-wrap:wrap}
+}
+@media(max-width:420px){
+  .admin-portal{padding:7px!important}
+  .admin-portal .admin-sidebar{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .admin-portal .admin-finance-summary{grid-template-columns:minmax(0,1fr)}
+  .admin-portal .admin-toolbar-actions button{font-size:11px;padding:8px}
+  .admin-portal .admin-upcoming-row{grid-template-columns:36px minmax(0,1fr)}
+  .admin-portal .admin-status-pill{grid-column:2}
+  .admin-login-portal .admin-login-panel{padding:26px 18px}
+}
+@media(prefers-reduced-motion:reduce){.admin-portal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
