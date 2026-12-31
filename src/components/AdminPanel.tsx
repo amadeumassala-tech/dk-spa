@@ -34,6 +34,16 @@ type Payment = {
 const paymentMethods = { cash: 'Numerário', bank_transfer: 'Transferência', multicaixa: 'Multicaixa', other: 'Outro' };
 const money = (value: number) => new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 2 }).format(value) + ' Kz';
 
+const luandaDateKey = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Luanda', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const value = (type: string) => parts.find(part => part.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+};
+
+const getLuandaToday = () => luandaDateKey(new Date());
+
 export default function AdminPanel() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('Intensotravel@gmail.com');
@@ -50,11 +60,36 @@ export default function AdminPanel() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [calendarView, setCalendarView] = useState<'day' | 'week' | 'month'>('week');
-  const [calendarDate, setCalendarDate] = useState(() => { const now = new Date(); const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); });
+  const [calendarDate, setCalendarDate] = useState(getLuandaToday);
+
+  const verifyAdminAccess = async (userId: string, emailAddress: string) => {
+    const { data, error } = await supabase
+      .from('spa_admins')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error || !data) {
+      await supabase.auth.signOut();
+      setUser(null);
+      setMessage('Esta conta não tem permissões de administrador para aceder ao painel.');
+      return false;
+    }
+
+    setMessage('');
+    setUser(emailAddress);
+    return true;
+  };
 
   useEffect(() => {
     if (!open) return;
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user.email ?? null));
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error || !data.session?.user) {
+        setUser(null);
+        return;
+      }
+      void verifyAdminAccess(data.session.user.id, data.session.user.email ?? 'Administrador');
+    });
   }, [open]);
 
   const loadServices = async () => {
@@ -108,6 +143,10 @@ export default function AdminPanel() {
   };
 
   const saveHour = async (hour: BusinessHour) => {
+    if (!hour.is_closed && (!hour.opens_at || !hour.closes_at || hour.opens_at >= hour.closes_at)) {
+      setMessage('Indique um horário válido: a abertura deve ser anterior ao fecho.');
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from('spa_business_hours').update({ opens_at: hour.is_closed ? null : hour.opens_at, closes_at: hour.is_closed ? null : hour.closes_at, is_closed: hour.is_closed }).eq('weekday', hour.weekday);
     if (error) setMessage('Não foi possível guardar o horário.');
@@ -182,16 +221,18 @@ export default function AdminPanel() {
   }, [open, user]);
 
   const calendarBookings = bookings.filter(item => {
-    const bookingDate = new Date(item.starts_at);
-    const selectedDate = new Date(calendarDate + 'T00:00:00');
-    if (calendarView === 'day') return bookingDate.toDateString() === selectedDate.toDateString();
-    if (calendarView === 'month') return bookingDate.getFullYear() === selectedDate.getFullYear() && bookingDate.getMonth() === selectedDate.getMonth();
+    const bookingDay = luandaDateKey(new Date(item.starts_at));
+    if (calendarView === 'day') return bookingDay === calendarDate;
+    if (calendarView === 'month') return bookingDay.slice(0, 7) === calendarDate.slice(0, 7);
+
+    const selectedDate = new Date(`${calendarDate}T00:00:00.000Z`);
     const weekStart = new Date(selectedDate);
-    weekStart.setDate(selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7));
-    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setUTCDate(selectedDate.getUTCDate() - ((selectedDate.getUTCDay() + 6) % 7));
     const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 7);
-    return bookingDate >= weekStart && bookingDate < weekEnd;
+    weekEnd.setUTCDate(weekStart.getUTCDate() + 7);
+    const weekStartKey = weekStart.toISOString().slice(0, 10);
+    const weekEndKey = weekEnd.toISOString().slice(0, 10);
+    return bookingDay >= weekStartKey && bookingDay < weekEndKey;
   });
 
   const dashboardStats = {
@@ -228,7 +269,7 @@ export default function AdminPanel() {
       : await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } });
     if (result.error) setMessage(result.error.message);
     else if (mode === 'register' && !result.data.session) setMessage('Conta criada. Confirme o endereço através do e-mail enviado e depois entre no painel.');
-    else setUser(result.data.user?.email ?? email.trim());
+    else if (result.data.user) await verifyAdminAccess(result.data.user.id, result.data.user.email ?? email.trim());
     setBusy(false);
   };
 
@@ -305,7 +346,7 @@ export default function AdminPanel() {
           </form>
           <div className="admin-payments-list">
             {payments.length === 0 ? <p className="muted">Ainda não existem pagamentos registados. Os indicadores permanecem a zero até serem lançadas operações reais.</p> : payments.map(payment => <article className="admin-payment-row" key={payment.id}>
-              <div><b>{payment.spa_bookings?.customer_name ?? 'Cliente'} · {money(Number(payment.amount))}</b><small>{payment.spa_bookings?.reference ?? 'Marcação'} · {paymentMethods[payment.method]} · {new Date(payment.received_at).toLocaleString('pt-AO')}</small>{payment.reference && <small>Referência: {payment.reference}</small>}{payment.notes && <p>{payment.notes}</p>}</div>
+              <div><b>{payment.spa_bookings?.customer_name ?? 'Cliente'} · {money(Number(payment.amount))}</b><small>{payment.spa_bookings?.reference ?? 'Marcação'} · {paymentMethods[payment.method]} · {new Date(payment.received_at).toLocaleString('pt-AO', { timeZone: 'Africa/Luanda' })}</small>{payment.reference && <small>Referência: {payment.reference}</small>}{payment.notes && <p>{payment.notes}</p>}</div>
               <div className="admin-payment-actions"><span className={'payment-state ' + payment.status}>{payment.status === 'received' ? 'Recebido' : payment.status === 'refunded' ? 'Estornado' : 'Anulado'}</span><select aria-label={'Estado do pagamento ' + payment.id} value={payment.status} onChange={e => void updatePaymentStatus(payment.id, e.target.value as Payment['status'])} disabled={busy}><option value="received">Recebido</option><option value="refunded">Estornado</option><option value="void">Anulado</option></select></div>
             </article>)}
           </div>
@@ -326,7 +367,7 @@ export default function AdminPanel() {
             <div className="admin-service-row-actions"><button type="button" onClick={() => editService(service)} disabled={busy}>Editar</button><button type="button" onClick={() => void toggleService(service)} disabled={busy}>{service.is_active ? 'Desactivar' : 'Activar'}</button></div>
           </article>)}</div>
           <h3 id="admin-hours" className="admin-subtitle">Horário de funcionamento</h3><div className="admin-hours">{hours.map(hour => <div className="admin-hour" key={hour.weekday}><b>{weekdays[hour.weekday]}</b><label><input type="checkbox" checked={hour.is_closed} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, is_closed: e.target.checked } : row))}/> Encerrado</label><input aria-label={'Abertura ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.opens_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, opens_at: e.target.value } : row))}/><input aria-label={'Fecho ' + weekdays[hour.weekday]} type="time" disabled={hour.is_closed} value={hour.closes_at?.slice(0,5) ?? ''} onChange={e => setHours(current => current.map(row => row.weekday === hour.weekday ? { ...row, closes_at: e.target.value } : row))}/><button disabled={busy} onClick={() => void saveHour(hour)}>Guardar</button></div>)}</div><h3 id="admin-calendar" className="admin-subtitle">Calendário de marcações</h3><div className="calendar-toolbar"><div className="calendar-views"><button type="button" className={calendarView === 'day' ? 'is-active' : ''} onClick={() => setCalendarView('day')}>Dia</button><button type="button" className={calendarView === 'week' ? 'is-active' : ''} onClick={() => setCalendarView('week')}>Semana</button><button type="button" className={calendarView === 'month' ? 'is-active' : ''} onClick={() => setCalendarView('month')}>Mês</button></div><label>Data de referência<input type="date" value={calendarDate} onChange={e => setCalendarDate(e.target.value)}/></label></div>{!busy && calendarBookings.length === 0 && <p className="muted">Não existem marcações neste período.</p>}<div className="admin-bookings">{calendarBookings.map(item => <article className="admin-booking" key={item.id}>
-            <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
+            <div><b>{item.customer_name}</b><small>{item.reference} · {item.spa_services?.name ?? 'Serviço'}</small><small>{new Date(item.starts_at).toLocaleString('pt-PT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Luanda' })} · {item.customer_phone}</small>{item.notes && <p>{item.notes}</p>}</div>
             <select aria-label={'Estado da marcação ' + item.reference} value={item.status} onChange={e => void updateStatus(item.id, e.target.value as Booking['status'])}>
               <option value="pending">Pendente</option><option value="confirmed">Confirmada</option><option value="rejected">Rejeitada</option><option value="cancelled">Cancelada</option><option value="completed">Concluída</option>
             </select>
