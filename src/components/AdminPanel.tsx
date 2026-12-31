@@ -168,6 +168,18 @@ export default function AdminPanel() {
 
   useEffect(() => { if (user) { void loadBookings(); void loadHours(); void loadServices(); void loadPayments(); } }, [user]);
 
+
+  useEffect(() => {
+    if (!open || !user) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('admin-mode');
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.classList.remove('admin-mode');
+    };
+  }, [open, user]);
+
   const calendarBookings = bookings.filter(item => {
     const bookingDate = new Date(item.starts_at);
     const selectedDate = new Date(calendarDate + 'T00:00:00');
@@ -236,20 +248,25 @@ export default function AdminPanel() {
   };
 
   return <>
-    <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-label="Abrir área administrativa" title="Área administrativa" aria-haspopup="dialog"><CircleUserRound size={22}/></button>
-    {open && <div className="admin-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <section className="admin-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    {!open && <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-label="Abrir área administrativa" title="Área administrativa" aria-haspopup="dialog"><CircleUserRound size={22}/></button>}
+    {open && !user && <div className="admin-backdrop">
+      <section className="admin-panel admin-login-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
         <button className="admin-close" onClick={() => setOpen(false)} aria-label="Fechar"><X/></button>
         <div className="section-kicker">DK SPA · ACESSO RESTRITO</div>
         <h2 id="admin-title">Gestão de <em>marcações.</em></h2>
-        {!user ? <form className="admin-auth-form" onSubmit={authenticate}>
+        <form className="admin-auth-form" onSubmit={authenticate}>
           <p className="muted">Acesso reservado ao administrador autorizado.</p>
           <label>E-mail<input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required/></label>
           <label>Palavra-passe<input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required/></label>
           <button className="btn-primary" disabled={busy}>{busy ? 'A processar…' : mode === 'login' ? 'Entrar' : 'Criar acesso'}</button>
           <button type="button" className="admin-mode" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Primeiro acesso? Criar conta' : 'Já tem conta? Entrar'}</button>
-        </form> : <>
-          <div className="admin-toolbar"><div><div className="admin-eyebrow">DK SPA · PAINEL DE OPERAÇÕES</div><h2 className="admin-welcome-title">Bom dia. Aqui está o seu espaço.</h2><p className="admin-welcome-copy">Acompanhe as marcações, a agenda e a actividade do seu spa.</p></div><div className="admin-toolbar-actions"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={signOut}><LogOut size={16}/> Sair</button></div></div><div className="admin-app-shell"><aside className="admin-sidebar"><a className="admin-brand" href="#admin-overview"><strong>DK SPA</strong><small>GESTÃO & BEM-ESTAR</small></a><span className="admin-nav-heading">GESTÃO PRINCIPAL</span><a className="admin-nav-link is-current" href="#admin-overview">Visão geral</a><a className="admin-nav-link" href="#admin-bookings">Marcações</a><a className="admin-nav-link" href="#admin-calendar">Calendário</a><a className="admin-nav-link" href="#admin-customers">Clientes</a><a className="admin-nav-link" href="#admin-services">Serviços</a><a className="admin-nav-link" href="#admin-finance">Gestão financeira</a><a className="admin-nav-link" href="#admin-hours">Definições</a><div className="admin-sidebar-profile"><span className="admin-avatar">DK</span><span><b>Administrador</b><small>Acesso de gestão</small></span></div></aside><main className="admin-app-main">
+        </form>
+        {message && <p className="admin-message" role="status">{message}</p>}
+      </section>
+    </div>}
+    {open && user && <div className="admin-portal" role="main" aria-label="Painel administrativo DK SPA">
+      <div className="admin-portal-topline"><span>DK SPA · GESTÃO</span><span>Ambiente administrativo seguro</span></div>
+      <div className="admin-toolbar"><div><div className="admin-eyebrow">DK SPA · PAINEL DE OPERAÇÕES</div><h2 className="admin-welcome-title">Bom dia. Aqui está o seu espaço.</h2><p className="admin-welcome-copy">Acompanhe as marcações, a agenda e a actividade do seu spa.</p></div><div className="admin-toolbar-actions"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={() => setOpen(false)} title="Voltar ao site"><X size={16}/> Voltar ao site</button><button onClick={signOut}><LogOut size={16}/> Sair</button></div></div><div className="admin-app-shell"><aside className="admin-sidebar"><a className="admin-brand" href="#admin-overview"><strong>DK SPA</strong><small>GESTÃO & BEM-ESTAR</small></a><span className="admin-nav-heading">GESTÃO PRINCIPAL</span><a className="admin-nav-link is-current" href="#admin-overview">Visão geral</a><a className="admin-nav-link" href="#admin-bookings">Marcações</a><a className="admin-nav-link" href="#admin-calendar">Calendário</a><a className="admin-nav-link" href="#admin-customers">Clientes</a><a className="admin-nav-link" href="#admin-services">Serviços</a><a className="admin-nav-link" href="#admin-finance">Gestão financeira</a><a className="admin-nav-link" href="#admin-hours">Definições</a><div className="admin-sidebar-profile"><span className="admin-avatar">DK</span><span><b>Administrador</b><small>Acesso de gestão</small></span></div></aside><main className="admin-app-main">
           {busy && <p className="muted">A actualizar…</p>}
           <section id="admin-overview" className="admin-dashboard" aria-label="Resumo de actividade">
             <div className="admin-stat"><span>Pedidos registados</span><strong>{dashboardStats.total}</strong><small>Total de marcações</small></div>
@@ -313,9 +330,7 @@ export default function AdminPanel() {
             </select>
           </article>)}</div>
           </main></div>
-        </>}
-        {message && <p className="admin-message" role="status">{message}</p>}
-      </section>
+      {message && <p className="admin-message admin-portal-message" role="status">{message}</p>}
     </div>}
   </>;
 }
