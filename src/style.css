@@ -72,3 +72,7 @@ button,.header-cta,.hero-outline-link,.text-link,.round-arrow{transition:backgro
   .header .admin-access-trigger{flex-basis:34px;width:34px;height:34px}
   .header-cta{padding:10px 9px;font-size:10px}
 }
+/* Consentimento claro no formulário de marcação */
+.booking-consent{display:grid!important;grid-template-columns:18px 1fr;align-items:start;gap:10px!important;font-size:10px!important;line-height:1.65;color:#53655c}
+.booking-consent input[type=checkbox]{width:16px;height:16px;margin:1px 0 0;accent-color:var(--green)}
+.booking-consent span{display:block}
