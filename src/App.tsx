@@ -26,7 +26,7 @@ function App() {
   const [submitting,setSubmitting] = useState(false);
   const [submitError,setSubmitError] = useState('');
   const [serviceOptions,setServiceOptions] = useState<ServiceOption[]>([]);
-  const [servicesLoading,setServicesLoading] = useState(false);
+  const [servicesLoading,setServicesLoading] = useState(true);
   const [availableSlots,setAvailableSlots] = useState<string[]>([]);
   const [slotsLoading,setSlotsLoading] = useState(false);
   const [form,setForm] = useState({service:'',date:'',time:'',name:'',phone:'',notes:''});
@@ -35,7 +35,11 @@ function App() {
   useEffect(() => {
     let active = true;
     supabase.from('spa_services').select('id,name,description,duration_minutes,price_amount,currency').eq('is_active', true).order('display_order')
-      .then(({ data }) => { if (active && data) setServiceOptions(data as ServiceOption[]); });
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (!error && data) setServiceOptions(data as ServiceOption[]);
+        setServicesLoading(false);
+      });
     return () => { active = false; };
   }, []);
 
@@ -43,16 +47,6 @@ function App() {
     setForm(current => ({...current,[e.target.name]:e.target.value}));
 
   const closeBooking = () => { setOpen(false); setSent(false); };
-
-  useEffect(() => {
-    if (!open) return;
-    setServicesLoading(true);
-    supabase.from('spa_services').select('id,name,description,duration_minutes,price_amount,currency').eq('is_active', true).order('display_order')
-      .then(({ data, error }) => {
-        if (!error && data) setServiceOptions(data as ServiceOption[]);
-        setServicesLoading(false);
-      });
-  }, [open]);
 
   useEffect(() => {
     setForm(current => ({ ...current, time: '' }));
