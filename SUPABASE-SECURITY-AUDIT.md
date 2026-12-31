@@ -93,3 +93,26 @@ A compatibilidade acima é por tema e conteúdo visível dos ficheiros; **não p
 - O ambiente desta sessão não tem Docker nem Supabase CLI; a execução local e os testes RLS ainda não podem ser realizados aqui.
 
 **Estado:** reconciliação documental e estática concluída; sem execução SQL, sem alteração de permissões, sem alterações na base remota e sem custo adicional.
+
+
+## Revalidação de segurança (31/12/2026, etapa seguinte)
+
+A verificação de segurança do Supabase foi repetida em modo de leitura depois da compilação do preview. O estado remoto continua a apresentar três avisos:
+
+1. `public.get_available_spa_slots(uuid, date)` é `SECURITY DEFINER` e executável por `anon` e `authenticated`.
+2. A protecção de palavras-passe comprometidas (Have I Been Pwned) está desactivada no Supabase Auth.
+3. O linter apresenta o mesmo aviso da função para ambos os papéis.
+
+### Avaliação da RPC pública
+
+Foi lida a definição completa da função. Ela valida que o serviço está activo, consulta apenas horários comerciais e marcações para calcular disponibilidade e devolve exclusivamente `slot_time` (hora), sem nome, telefone, email ou outros dados de clientes. Tem `search_path` vazio e referências qualificadas ao schema `public`. A exposição pública parece fazer parte do fluxo de consulta de disponibilidade; não se deve simplesmente revogar o acesso de `anon` sem substituir o mecanismo no frontend.
+
+**Acção segura proposta:** manter a chamada anónima apenas se o site público realmente a utilizar; avaliar remover a permissão de `authenticated` se não houver uso administrativo. Confirmar o fluxo e testar antes de qualquer alteração. A protecção de palavras-passe deve ser activada no painel Auth após aprovação do responsável, pois afecta o comportamento de registo e alteração de palavras-passe.
+
+### Estado desta etapa
+
+- Nova compilação do Cloudflare Pages: build e deploy confirmados com sucesso no deployment `0eda6c89`.
+- Revalidação Supabase: leitura concluída; nove migrações remotas confirmadas.
+- Definição e privilégios da RPC lidos; nenhuma alteração SQL executada.
+- Nenhuma alteração de Auth, RLS, GRANT/REVOKE ou migração remota foi aplicada.
+- Testes de browser/mobile e testes locais de RLS continuam pendentes; o URL do preview é disponibilizado para validação visual.
