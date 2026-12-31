@@ -116,3 +116,19 @@ Foi lida a definição completa da função. Ela valida que o serviço está act
 - Definição e privilégios da RPC lidos; nenhuma alteração SQL executada.
 - Nenhuma alteração de Auth, RLS, GRANT/REVOKE ou migração remota foi aplicada.
 - Testes de browser/mobile e testes locais de RLS continuam pendentes; o URL do preview é disponibilizado para validação visual.
+
+
+## Etapa seguinte — proposta de menor privilégio (não aplicada)
+
+Foi preparado `supabase/proposals/20261231_least_privilege_grants.proposal.sql` a partir das operações efectivamente observadas no painel administrativo e dos acessos públicos já documentados. O ficheiro está fora de `supabase/migrations` para impedir que seja tratado como migração executável automaticamente.
+
+A proposta revoga privilégios de tabela herdados de `PUBLIC`, `anon` e `authenticated` e volta a conceder apenas os acessos identificados: leitura pública de serviços/horários, inserção pública de marcações e operações administrativas de leitura/inserção/actualização necessárias. Mantém a RPC de disponibilidade disponível para o fluxo público e não concede `EXECUTE` a `PUBLIC`.
+
+**Limites importantes:** a proposta ainda não foi executada nem testada localmente. Antes de qualquer aplicação é obrigatório confirmar o formulário público de marcações, testar a matriz de permissões com um utilizador anónimo, um utilizador autenticado não-admin e um administrador, e validar que não há operações `upsert`/`delete` omitidas. As políticas RLS existentes não são substituídas por GRANTs; continuam a ser obrigatórias.
+
+### Estado
+
+- Proposta SQL criada e isolada; sem alteração no banco remoto.
+- Não foram criadas novas migrações oficiais nem reparado o histórico.
+- Não foram executados `GRANT`, `REVOKE`, DDL ou alterações Auth na produção.
+- Testes locais permanecem bloqueados pela ausência de Supabase CLI/Docker neste ambiente.
