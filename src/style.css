@@ -232,3 +232,6 @@ footer .brand small{color:#bac6bd}
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Keep the panoramic hero photograph above the section background */
+.hero-backdrop{z-index:-1}
