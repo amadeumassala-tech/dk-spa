@@ -32,6 +32,13 @@ function App() {
   const [form,setForm] = useState({service:'',date:'',time:'',name:'',phone:'',notes:''});
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => {
+    let active = true;
+    supabase.from('spa_services').select('id,name,description,duration_minutes,price_amount,currency').eq('is_active', true).order('display_order')
+      .then(({ data }) => { if (active && data) setServiceOptions(data as ServiceOption[]); });
+    return () => { active = false; };
+  }, []);
+
   const update = (e:ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) =>
     setForm(current => ({...current,[e.target.name]:e.target.value}));
 
