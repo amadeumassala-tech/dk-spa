@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { X, CircleUserRound, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import '../admin.css';
@@ -249,7 +250,7 @@ export default function AdminPanel() {
 
   return <>
     {!open && <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-label="Abrir área administrativa" title="Área administrativa" aria-haspopup="dialog"><CircleUserRound size={22}/></button>}
-    {open && !user && <div className="admin-portal admin-login-portal" role="main" aria-label="Acesso administrativo DK SPA">
+    {open && !user && createPortal(<div className="admin-portal admin-login-portal" role="main" aria-label="Acesso administrativo DK SPA">
       <div className="admin-portal-topline"><span>DK SPA · GESTÃO</span><span>Área reservada</span></div>
       <section className="admin-panel admin-login-panel" aria-labelledby="admin-title">
         <button className="admin-close" onClick={() => setOpen(false)} aria-label="Voltar ao site"><X/></button>
@@ -264,8 +265,8 @@ export default function AdminPanel() {
         </form>
         {message && <p className="admin-message" role="status">{message}</p>}
       </section>
-    </div>}
-    {open && user && <div className="admin-portal" role="main" aria-label="Painel administrativo DK SPA">
+    </div>, document.body)}
+    {open && user && createPortal(<div className="admin-portal" role="main" aria-label="Painel administrativo DK SPA">
       <div className="admin-portal-topline"><span>DK SPA · GESTÃO</span><span>Ambiente administrativo seguro</span></div>
       <div className="admin-toolbar"><div><div className="admin-eyebrow">DK SPA · PAINEL DE OPERAÇÕES</div><h2 className="admin-welcome-title">Bom dia. Aqui está o seu espaço.</h2><p className="admin-welcome-copy">Acompanhe as marcações, a agenda e a actividade do seu spa.</p></div><div className="admin-toolbar-actions"><span>{user}</span><button onClick={loadBookings} aria-label="Actualizar lista"><RefreshCw size={16}/></button><button onClick={() => setOpen(false)} title="Voltar ao site"><X size={16}/> Voltar ao site</button><button onClick={signOut}><LogOut size={16}/> Sair</button></div></div><div className="admin-app-shell"><aside className="admin-sidebar"><a className="admin-brand" href="#admin-overview"><strong>DK SPA</strong><small>GESTÃO & BEM-ESTAR</small></a><span className="admin-nav-heading">GESTÃO PRINCIPAL</span><a className="admin-nav-link is-current" href="#admin-overview">Visão geral</a><a className="admin-nav-link" href="#admin-bookings">Marcações</a><a className="admin-nav-link" href="#admin-calendar">Calendário</a><a className="admin-nav-link" href="#admin-customers">Clientes</a><a className="admin-nav-link" href="#admin-services">Serviços</a><a className="admin-nav-link" href="#admin-finance">Gestão financeira</a><a className="admin-nav-link" href="#admin-hours">Definições</a><div className="admin-sidebar-profile"><span className="admin-avatar">DK</span><span><b>Administrador</b><small>Acesso de gestão</small></span></div></aside><main className="admin-app-main">
           {busy && <p className="muted">A actualizar…</p>}
@@ -332,6 +333,6 @@ export default function AdminPanel() {
           </article>)}</div>
           </main></div>
       {message && <p className="admin-message admin-portal-message" role="status">{message}</p>}
-    </div>}
+    </div>, document.body)}
   </>;
 }
