@@ -132,3 +132,19 @@ A proposta revoga privilégios de tabela herdados de `PUBLIC`, `anon` e `authent
 - Não foram criadas novas migrações oficiais nem reparado o histórico.
 - Não foram executados `GRANT`, `REVOKE`, DDL ou alterações Auth na produção.
 - Testes locais permanecem bloqueados pela ausência de Supabase CLI/Docker neste ambiente.
+
+## Fase seguinte — revisão das políticas RLS e matriz de testes
+
+Foi feita uma leitura directa de pg_policies e uma verificação de has_table_privilege, sem escrita no banco.
+
+- RLS activo nas cinco tabelas auditadas.
+- A política pública de bookings permite INSERT apenas com status pending, início futuro e ends_at posterior a starts_at.
+- A leitura de pagamentos e bookings e a gestão administrativa são condicionadas à existência do user_id em spa_admins.
+- A inserção de pagamentos exige created_by = auth.uid().
+- As permissões SQL efectivas continuam amplas para anon e authenticated, incluindo TRUNCATE; RLS não é barreira para TRUNCATE.
+
+Foi adicionada a matriz de testes em supabase/proposals/SECURITY-TEST-MATRIX.md. A proposta de GRANTs deve ser tratada como rascunho até executar os testes em Supabase local. Atenção: as políticas RLS de business_hours e services também contêm INSERT/DELETE para administradores; se a interface ou manutenção usar essas operações, os GRANTs finais devem contemplá-las explicitamente ou a política deve ser revista em conjunto.
+
+Recuperação: histórico remoto confirmado com nove versões. Ainda não foi possível localizar e recuperar com segurança os três ficheiros ausentes. Docker e Supabase CLI não estão disponíveis no ambiente de trabalho, por isso não houve testes locais nem migração oficial criada.
+
+**Nenhuma alteração SQL foi aplicada à base remota.** Não foram modificados Auth, RLS, GRANTs ou dados.
