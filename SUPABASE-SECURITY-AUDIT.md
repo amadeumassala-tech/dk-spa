@@ -63,3 +63,33 @@ No ambiente de trabalho desta sessão não estão disponíveis os executáveis `
 - [Supabase CLI v3 — alterações de comportamento](https://supabase.com/changelog/supabase-cli-v3)
 - [Supabase — desenvolvimento local](https://supabase.com/docs/guides/local-development/cli/getting-started)
 - [Supabase — uso e custos de branches](https://supabase.com/docs/guides/platform/manage-your-usage/branching)
+
+
+## Reconciliação detalhada dos ficheiros (31/12/2026)
+
+A listagem directa da pasta `supabase/migrations` nesta branch devolveu **seis ficheiros**.
+
+| Tema no histórico remoto | Ficheiro local encontrado | Estado |
+|---|---|---|
+| admin email assignment | `20261228130000_dk_spa_admin_assignment.sql` | Tema compatível; timestamp/nome diferem |
+| initial service categories | `20261228131000_seed_initial_service_categories.sql` | Tema compatível; timestamp/nome diferem |
+| revoke public definer execution | `20261228132000_revoke_public_definer_execution.sql` | Tema compatível; timestamp/nome diferem |
+| sample catalog and business hours | `20261228140000_sample_catalog_and_business_hours.sql` | Tema compatível; timestamp/nome diferem |
+| available slots RPC | `20261228143000_available_slots_rpc.sql` | Tema compatível; timestamp/nome diferem |
+| business hours policy cleanup | `20261228144000_business_hours_policy_cleanup.sql` | Tema compatível; timestamp/nome diferem |
+| booking foundation | sem ficheiro local identificado | Em falta |
+| initial RLS and extension hardening | sem ficheiro local identificado | Em falta |
+| admin payment records | sem ficheiro local identificado | Em falta |
+
+A compatibilidade acima é por tema e conteúdo visível dos ficheiros; **não prova equivalência byte-a-byte nem que os ficheiros locais correspondam às versões já aplicadas remotamente**. Os seis ficheiros locais usam timestamps diferentes dos nove IDs remotos. Não se deve renomeá-los para coincidir nem marcar versões como aplicadas sem reconstruir e comparar o SQL original.
+
+## Resultado do inventário estático
+
+- Foram lidos os seis ficheiros SQL existentes na branch de preview.
+- A migração de catálogo/horários também cria o trigger de validação de marcações.
+- A RPC de disponibilidade devolve apenas horas, sem dados de clientes.
+- A migração de atribuição administrativa contém um endereço de e-mail autorizado directamente no SQL; confirmar que continua a ser o endereço pretendido antes de qualquer novo uso.
+- A migração de catálogo insere preços e serviços ilustrativos; estes valores não devem ser tratados como catálogo comercial confirmado.
+- O ambiente desta sessão não tem Docker nem Supabase CLI; a execução local e os testes RLS ainda não podem ser realizados aqui.
+
+**Estado:** reconciliação documental e estática concluída; sem execução SQL, sem alteração de permissões, sem alterações na base remota e sem custo adicional.
