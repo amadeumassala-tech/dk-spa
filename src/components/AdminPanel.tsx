@@ -249,9 +249,10 @@ export default function AdminPanel() {
 
   return <>
     {!open && <button className="admin-access-trigger" onClick={() => setOpen(true)} aria-label="Abrir área administrativa" title="Área administrativa" aria-haspopup="dialog"><CircleUserRound size={22}/></button>}
-    {open && !user && <div className="admin-backdrop">
-      <section className="admin-panel admin-login-panel" role="dialog" aria-modal="true" aria-labelledby="admin-title">
-        <button className="admin-close" onClick={() => setOpen(false)} aria-label="Fechar"><X/></button>
+    {open && !user && <div className="admin-portal admin-login-portal" role="main" aria-label="Acesso administrativo DK SPA">
+      <div className="admin-portal-topline"><span>DK SPA · GESTÃO</span><span>Área reservada</span></div>
+      <section className="admin-panel admin-login-panel" aria-labelledby="admin-title">
+        <button className="admin-close" onClick={() => setOpen(false)} aria-label="Voltar ao site"><X/></button>
         <div className="section-kicker">DK SPA · ACESSO RESTRITO</div>
         <h2 id="admin-title">Gestão de <em>marcações.</em></h2>
         <form className="admin-auth-form" onSubmit={authenticate}>
